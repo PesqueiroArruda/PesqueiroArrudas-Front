@@ -20,6 +20,7 @@ import { KitchenLayout } from './layout';
 import { allOrdersReducer } from './reducers/allOrdersReducer';
 import KitchenOrdersService from './services/KitchenOrdersService';
 import { KitchenContextProps } from './types/KitchenContext';
+import { mergeServerOrder } from './utils/kitchenOrders';
 
 import NotifySound from '../../../public/kitchenalarm.mp3';
 import { CheckOrderModal } from './components/CheckOrderModal';
@@ -38,7 +39,7 @@ function reconcileOrder(idsLocal: string[], idsAtuais: string[]) {
 export const Kitchen = () => {
   const router = useRouter();
   const [isCheckOrderModalOpen, setIsCheckOrderModalOpen] = useState(false);
-  const [orderToCheck, setOrderToCheck] = useState<Order>({} as Order);
+  const [ordersToCheck, setOrdersToCheck] = useState<Order[]>([]);
 
   const [allOrders, allOrdersDispatch] = useReducer(allOrdersReducer, {
     value: [] as Order[],
@@ -61,7 +62,9 @@ export const Kitchen = () => {
   const toast = useToast();
   const [playNotify] = useSound<any>(NotifySound);
 
-  // 🔹 ORDEM LOCAL dos pedidos pendentes — pode opcionalmente persistir em localStorage
+  // Ordem dos pedidos pendentes. Quem manda é o servidor (campo position),
+  // igual para todas as telas. Aqui fica a cópia que a tela usa, atualizada
+  // na hora quando o usuário arrasta um card.
   const [frontOrderIds, setFrontOrderIds] = useState<string[]>([]);
 
   const getPendingIds = useCallback(
@@ -81,8 +84,9 @@ export const Kitchen = () => {
   const reloadOrders = useCallback(async () => {
     const orders = await KitchenOrdersService.getAll();
     allOrdersDispatch({ type: 'ADD-ORDERS', payload: orders });
-    applyReconcile(orders); // 🔸 mantém a ordem local coerente
-  }, [applyReconcile]);
+    // O servidor já devolve os pedidos na ordem da fila.
+    setFrontOrderIds(getPendingIds(orders));
+  }, [getPendingIds]);
 
   useEffect(() => {
     const hasCleanedAuthStorage = localStorage.getItem(
@@ -182,16 +186,27 @@ export const Kitchen = () => {
       });
     };
 
+    // Outra tela mudou a ordem: aplica a lista que veio no evento. Sem lista
+    // (servidor antigo), busca tudo de novo.
+    const onKitchenOrdersReordered = (payload?: { orderedIds?: string[] }) => {
+      const serverIds = payload?.orderedIds;
+      if (!Array.isArray(serverIds)) {
+        refreshOrders();
+        return;
+      }
+      setFrontOrderIds((prev) => mergeServerOrder(serverIds, prev));
+    };
+
     socket.on('kitchen-order-created', onKitchenOrderCreated);
     socket.on('kitchen-order-updated', onKitchenOrderUpdated);
     socket.on('kitchen-order-deleted', onKitchenOrderDeleted);
-    socket.on('kitchen-orders-reordered', refreshOrders);
+    socket.on('kitchen-orders-reordered', onKitchenOrdersReordered);
 
     return () => {
       socket.off('kitchen-order-created', onKitchenOrderCreated);
       socket.off('kitchen-order-updated', onKitchenOrderUpdated);
       socket.off('kitchen-order-deleted', onKitchenOrderDeleted);
-      socket.off('kitchen-orders-reordered', refreshOrders);
+      socket.off('kitchen-orders-reordered', onKitchenOrdersReordered);
     };
   }, [socket, toast, reloadOrders, applyReconcile]);
 
@@ -215,7 +230,7 @@ export const Kitchen = () => {
       allOrders: allOrders.value,
       allOrdersDispatch, // dispatch é estável
       setIsCheckOrderModalOpen,
-      setOrderToCheck,
+      setOrdersToCheck,
       reloadOrders,
       frontOrderIds,
       setFrontOrderIds,
@@ -227,7 +242,7 @@ export const Kitchen = () => {
       // setters/dispatch são estáveis, não precisariam entrar nas deps
       allOrdersDispatch,
       setIsCheckOrderModalOpen,
-      setOrderToCheck,
+      setOrdersToCheck,
       setFrontOrderIds,
     ]
   );
@@ -244,7 +259,7 @@ export const Kitchen = () => {
       <CheckOrderModal
         isModalOpen={isCheckOrderModalOpen}
         setIsModalOpen={setIsCheckOrderModalOpen}
-        order={orderToCheck}
+        orders={ordersToCheck}
       />
     </KitchenContext.Provider>
   );

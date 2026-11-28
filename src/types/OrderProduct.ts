@@ -5,4 +5,6 @@ export interface OrderProduct {
   isMade?: boolean;
   isThawed?: boolean;
   amount: number;
+  // Unidades já entregues. Ausente em pedido antigo (ver deliveredOf).
+  deliveredAmount?: number;
 }

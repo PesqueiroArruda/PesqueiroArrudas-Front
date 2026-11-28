@@ -1,11 +1,5 @@
 import { serverApi } from 'services/serverApi';
-import { OrderProduct } from '../../../types/OrderProduct';
 
-interface CheckOneProduct {
-  orderId: string;
-  products: OrderProduct[];
-  isThawed?: boolean;
-}
 interface UpdateOrderFlags {
   orderId: string;
   isMade?: boolean;
@@ -17,9 +11,18 @@ interface CheckOneOrder {
   isMade: boolean;
 }
 
-interface ReorderPayload {
-  category: 'kitchen' | 'bar';
-  ids: string[];
+interface DeliverProduct {
+  orderId: string;
+  productId: string;
+  // soma ou subtrai unidades entregues
+  delta?: number;
+  // marca todas as unidades como entregues
+  all?: boolean;
+}
+
+interface ThawProduct {
+  orderId: string;
+  productId: string;
 }
 
 class KitchenOrdersService {
@@ -42,18 +45,25 @@ class KitchenOrdersService {
     return data;
   }
 
-  async checkOneOrderProduct({ orderId, products }: CheckOneProduct) {
-    const { data } = await serverApi.put(`/kitchen/orders/${orderId}`, {
-      products,
-    });
+  // Muda só este item no servidor (sem reescrever os outros itens do pedido),
+  // então duas telas mexendo no mesmo pedido não se sobrescrevem.
+  async deliverProduct({ orderId, productId, delta, all }: DeliverProduct) {
+    const body: Record<string, any> = {};
+    if (typeof delta === 'number') body.delta = delta;
+    if (all) body.all = true;
+
+    const { data } = await serverApi.patch(
+      `/kitchen/orders/${orderId}/products/${encodeURIComponent(productId)}`,
+      body
+    );
     return data;
   }
 
-  async defrostOneOrderProduct({ orderId, products }: CheckOneProduct) {
-    const { data } = await serverApi.put(`/kitchen/orders/${orderId}`, {
-      products,
-      isThawed: true, // <-- sinaliza defrost
-    });
+  async thawProduct({ orderId, productId }: ThawProduct) {
+    const { data } = await serverApi.patch(
+      `/kitchen/orders/${orderId}/products/${encodeURIComponent(productId)}`,
+      { isThawed: true }
+    );
     return data;
   }
 
@@ -66,8 +76,12 @@ class KitchenOrdersService {
     return data;
   }
 
-  async reorder(payload: ReorderPayload) {
-    const { data } = await serverApi.post('/kitchen/orders/reorder', payload);
+  // Grava a ordem da fila para todas as telas. `orderedIds` na ordem de cima
+  // para baixo.
+  async reorder(orderedIds: string[]) {
+    const { data } = await serverApi.post('/kitchen/orders/reorder', {
+      orderedIds,
+    });
     return data;
   }
 }

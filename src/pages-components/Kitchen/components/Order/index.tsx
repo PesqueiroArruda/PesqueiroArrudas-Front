@@ -4,101 +4,91 @@ import KitchenOrdersService from 'pages-components/Kitchen/services/KitchenOrder
 import { OrderProduct } from 'types/OrderProduct';
 import { useContext, useCallback, memo } from 'react';
 import { Order as OrderProps } from '../../../../types/Order';
+import { OrderGroup } from '../../utils/kitchenOrders';
 import { OrderLayout } from './layout';
 
 interface Props {
-  order: OrderProps;
+  group: OrderGroup;
   listeners: any;
   isDragging: boolean;
 }
 
-export const Order = memo(({ order, listeners, isDragging }: Props) => {
-  const { allOrdersDispatch, setIsCheckOrderModalOpen, setOrderToCheck } =
+interface DeliveryChange {
+  delta?: number;
+  all?: boolean;
+}
+
+export const Order = memo(({ group, listeners, isDragging }: Props) => {
+  const { allOrdersDispatch, setIsCheckOrderModalOpen, setOrdersToCheck } =
     useContext(KitchenContext);
 
   const toast = useToast();
 
-  const handleCheckOneProduct = useCallback(
-  async (product: OrderProduct) => {
-    try {
-      const oldProducts = order.products;
-
-      // cria um novo array com o produto "toggleado"
-      const newProducts = oldProducts.map((oldProduct) => {
-        if (oldProduct._id === product._id) {
-          return { ...oldProduct, isMade: !oldProduct.isMade }; // 👈 inverte o valor atual
-        }
-        return oldProduct;
-      });
-
-      await KitchenOrdersService.checkOneOrderProduct({
-        orderId: order._id,
-        products: newProducts as OrderProduct[],
-      });
-
-      // passa o novo valor (true ou false) para o reducer
-      allOrdersDispatch({
-        type: 'CHECK-ONE-PRODUCT',
-        payload: {
-          orderId: order._id,
-          productId: product._id,
-          isMade: !product.isMade, // 👈 aqui também informamos o novo estado
-        },
-      });
-    } catch (error: any) {
+  const showError = useCallback(
+    (error: any) => {
       toast.closeAll();
       toast({
         status: 'error',
-        title: error?.response?.data?.message,
+        title: error?.response?.data?.message || 'Não foi possível atualizar o item',
       });
-    }
-  },
-  [order, allOrdersDispatch, toast]
-);
+    },
+    [toast]
+  );
 
-  const handleDefrostOneProduct = useCallback(
-    async (product: OrderProduct) => {
+  // O servidor devolve o pedido já atualizado: troca na tela pelo que veio.
+  const applyUpdatedOrder = useCallback(
+    (kitchenOrder?: OrderProps) => {
+      if (!kitchenOrder) return;
+      allOrdersDispatch({
+        type: 'UPDATE-ONE-PRODUCT',
+        payload: { order: kitchenOrder },
+      });
+    },
+    [allOrdersDispatch]
+  );
+
+  // Soma ou desfaz unidades entregues. O servidor altera só este item, então
+  // outra tela mexendo no mesmo pedido não é sobrescrita.
+  const handleDeliverProduct = useCallback(
+    async (order: OrderProps, product: OrderProduct, change: DeliveryChange) => {
       try {
-        const oldProducts = order.products;
-        const newProducts = oldProducts.map((oldProduct) => {
-          if (oldProduct._id === product._id) {
-            return { ...oldProduct, isThawed: true }; // <-- seta só este item
-          }
-          return oldProduct;
-        });
-
-        await KitchenOrdersService.defrostOneOrderProduct({
+        const data = await KitchenOrdersService.deliverProduct({
           orderId: order._id,
-          products: newProducts as OrderProduct[],
+          productId: product._id,
+          ...change,
         });
-
-        allOrdersDispatch({
-          type: 'DEFROST-ONE-PRODUCT',
-          payload: { orderId: order._id, productId: product._id },
-        });
+        applyUpdatedOrder(data.kitchenOrder);
       } catch (error: any) {
-        toast.closeAll();
-        toast({
-          status: 'error',
-          title: error?.response?.data?.message,
-        });
+        showError(error);
       }
     },
-    [order, allOrdersDispatch]
+    [applyUpdatedOrder, showError]
   );
 
-  const handleOpenCheckOrderModal = useCallback(
-    (orderToCheck: OrderProps) => {
-      setIsCheckOrderModalOpen(true);
-      setOrderToCheck(orderToCheck);
+  const handleDefrostOneProduct = useCallback(
+    async (order: OrderProps, product: OrderProduct) => {
+      try {
+        const data = await KitchenOrdersService.thawProduct({
+          orderId: order._id,
+          productId: product._id,
+        });
+        applyUpdatedOrder(data.kitchenOrder);
+      } catch (error: any) {
+        showError(error);
+      }
     },
-    [setIsCheckOrderModalOpen, setOrderToCheck]
+    [applyUpdatedOrder, showError]
   );
+
+  const handleOpenCheckOrderModal = useCallback(() => {
+    setOrdersToCheck(group.orders);
+    setIsCheckOrderModalOpen(true);
+  }, [group, setIsCheckOrderModalOpen, setOrdersToCheck]);
 
   return (
     <OrderLayout
-      order={order}
-      handleCheckOneProduct={handleCheckOneProduct}
+      group={group}
+      handleDeliverProduct={handleDeliverProduct}
       handleDefrostOneProduct={handleDefrostOneProduct}
       handleOpenCheckOrderModal={handleOpenCheckOrderModal}
       listeners={listeners}
