@@ -1,81 +1,81 @@
 // OrdersListLayout.tsx
 import { useContext, useMemo } from 'react';
 import { Moon } from 'lucide-react';
+import { useToast } from '@chakra-ui/react';
 import { KitchenContext } from 'pages-components/Kitchen';
 
 // dnd-kit
 import { DndContext, DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 
 import { DraggableOrder } from '../DraggableOrder';
+import KitchenOrdersService from '../../services/KitchenOrdersService';
+import { flattenGroups, groupOrders, moveGroup } from '../../utils/kitchenOrders';
 import { Order as OrderProps } from '../../../../types/Order';
 
 interface Props {
   orders: OrderProps[];
-  onReorder?: (nextOrders: OrderProps[]) => void; // opcional, se o pai quiser refletir
 }
 
-export const OrdersListLayout = ({ orders, onReorder }: Props) => {
-  const { frontOrderIds, setFrontOrderIds } = useContext(KitchenContext);
+export const OrdersListLayout = ({ orders }: Props) => {
+  const { frontOrderIds, setFrontOrderIds, reloadOrders } = useContext(KitchenContext);
+  const toast = useToast();
 
-  const visibleOrdersRaw = useMemo(
-    () => orders.filter((o) => !o.isMade && o.orderCategory === 'kitchen'),
-    [orders]
-  );
+  // Pedidos da cozinha ainda pendentes, na ordem da fila (igual em todas as telas).
+  const visibleOrders = useMemo(() => {
+    const indexMap = new Map(frontOrderIds.map((id, i) => [id, i]));
+    const indexOf = (id: string) =>
+      indexMap.has(id) ? (indexMap.get(id) as number) : Number.MAX_SAFE_INTEGER;
 
-  // 🔹 Ordena pela ordem local (fallback: mantém ordem natural)
-  const indexMap = new Map(frontOrderIds.map((id, i) => [id, i]));
-  const visibleOrders = useMemo(
-    () =>
-      [...visibleOrdersRaw].sort((a, b) => {
-        const ia = indexMap.has(a._id) ? (indexMap.get(a._id) as number) : Number.MAX_SAFE_INTEGER;
-        const ib = indexMap.has(b._id) ? (indexMap.get(b._id) as number) : Number.MAX_SAFE_INTEGER;
-        return ia - ib;
-      }),
-    [visibleOrdersRaw, frontOrderIds]
-  );
+    return orders
+      .filter((o) => !o.isMade && o.orderCategory === 'kitchen')
+      .sort((a, b) => indexOf(a._id) - indexOf(b._id));
+  }, [orders, frontOrderIds]);
 
-  const visibleIds = useMemo(() => visibleOrders.map((o) => o._id), [visibleOrders]);
+  // Pedidos seguidos da mesma comanda aparecem juntos num card só.
+  const groups = useMemo(() => groupOrders(visibleOrders), [visibleOrders]);
+  const groupIds = useMemo(() => groups.map((group) => group.id), [groups]);
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const oldIndex = visibleIds.indexOf(String(active.id));
-    const newIndex = visibleIds.indexOf(String(over.id));
-    if (oldIndex === -1 || newIndex === -1) return;
+    const moved = moveGroup(groups, String(active.id), String(over.id));
+    if (moved === groups) return;
 
-    // Reordena só os visíveis
-    const newVisibleOrder = arrayMove(visibleIds, oldIndex, newIndex);
+    // Cada card leva consigo todos os pedidos dele. Quem não está visível
+    // (ex.: bar) continua depois, como estava.
+    const orderedIds = flattenGroups(moved);
+    const inList = new Set(orderedIds);
+    const previousIds = frontOrderIds;
+    setFrontOrderIds([...orderedIds, ...frontOrderIds.filter((id) => !inList.has(id))]);
 
-    // Atualiza o array de IDs: mantém outros IDs (ex.: já feitos) como estão
-    const setLocal = new Set(newVisibleOrder);
-    const unchanged = frontOrderIds.filter((id) => !setLocal.has(id));
-    const nextIds = [...newVisibleOrder, ...unchanged];
-
-    setFrontOrderIds(nextIds);
-
-    // Se quiser notificar o pai com a lista completa já “visual-ordenada”:
-    if (onReorder) {
-      const inVisible = new Set(newVisibleOrder);
-      const movedVisible = visibleOrders
-        .slice() // cópia já ordenada pelo newVisibleOrder acima
-        .sort((a, b) => newVisibleOrder.indexOf(a._id) - newVisibleOrder.indexOf(b._id));
-      const otherGroup = orders.filter((o) => !inVisible.has(o._id));
-      onReorder([...movedVisible, ...otherGroup]);
+    try {
+      await KitchenOrdersService.reorder(orderedIds);
+    } catch (error: any) {
+      // Volta para a ordem de antes na hora; depois tenta buscar a do servidor.
+      setFrontOrderIds(previousIds);
+      toast.closeAll();
+      toast({
+        status: 'error',
+        title: 'Não foi possível salvar a nova ordem. Voltando à ordem anterior.',
+        duration: 2000,
+        isClosable: true,
+      });
+      reloadOrders().catch(() => undefined);
     }
   };
 
   return (
     <div className="flex flex-col gap-4">
       <DndContext onDragEnd={handleDragEnd}>
-        <SortableContext items={visibleIds} strategy={verticalListSortingStrategy}>
+        <SortableContext items={groupIds} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-3">
-            {visibleOrders.map((order) => (
-              <DraggableOrder order={order} key={order._id} />
+            {groups.map((group) => (
+              <DraggableOrder group={group} key={group.id} />
             ))}
 
-            {visibleOrders.length === 0 && (
+            {groups.length === 0 && (
               <div className="mt-2 flex items-center justify-center gap-2 rounded-card bg-secondary p-4 shadow-sm">
                 <Moon className="h-6 w-6 text-navy" />
                 <span className="text-center font-heading text-lg font-extrabold text-navy sm:text-xl">

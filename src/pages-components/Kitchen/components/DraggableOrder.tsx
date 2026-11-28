@@ -3,14 +3,14 @@ import { CSS } from '@dnd-kit/utilities';
 import { useSortable } from '@dnd-kit/sortable';
 
 import { cn } from 'lib/utils';
-import { Order as OrderProps } from 'types/Order';
+import { OrderGroup } from '../utils/kitchenOrders';
 import { Order } from './Order';
 
 type Props = {
-  order: OrderProps;
+  group: OrderGroup;
 };
 
-export function DraggableOrder({ order }: Props) {
+export function DraggableOrder({ group }: Props) {
   const {
     attributes,
     listeners,
@@ -18,7 +18,7 @@ export function DraggableOrder({ order }: Props) {
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: order._id });
+  } = useSortable({ id: group.id });
 
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -32,7 +32,7 @@ export function DraggableOrder({ order }: Props) {
       {...attributes}
       className={cn('relative origin-center', isDragging ? 'shadow-lg' : 'shadow-sm')}
     >
-      <Order order={order} listeners={listeners} isDragging={isDragging}/>
+      <Order group={group} listeners={listeners} isDragging={isDragging}/>
     </div>
   );
 }

@@ -6,7 +6,8 @@ export interface KitchenContextProps {
   allOrders: Order[];
   allOrdersDispatch: Dispatch<Action>;
   setIsCheckOrderModalOpen: Dispatch<SetStateAction<boolean>>;
-  setOrderToCheck: Dispatch<SetStateAction<Order>>;
+  // pedidos do card que o usuário vai baixar (um card pode ter vários)
+  setOrdersToCheck: Dispatch<SetStateAction<Order[]>>;
   reloadOrders: any;
   frontOrderIds: string[];
   setFrontOrderIds: Dispatch<SetStateAction<string[]>>;

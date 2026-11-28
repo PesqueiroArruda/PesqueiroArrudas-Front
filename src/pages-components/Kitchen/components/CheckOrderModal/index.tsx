@@ -9,21 +9,23 @@ import {
   useContext,
   useState,
 } from 'react';
+import { missingItems } from '../../utils/kitchenOrders';
 import { CheckOrderModalLayout } from './layout';
 
 interface Props {
   isModalOpen: boolean;
   setIsModalOpen: Dispatch<SetStateAction<boolean>>;
-  order: Order;
+  // pedidos do card que está sendo baixado (um card pode ter vários)
+  orders: Order[];
 }
 
 export const CheckOrderModal = ({
   isModalOpen,
   setIsModalOpen,
-  order,
+  orders,
 }: Props) => {
   const [isSending, setIsSending] = useState(false);
-  const { allOrdersDispatch } = useContext(KitchenContext);
+  const { allOrders, allOrdersDispatch, reloadOrders } = useContext(KitchenContext);
 
   const toast = useToast();
 
@@ -34,32 +36,62 @@ export const CheckOrderModal = ({
 
   const handleCheckOrder = useCallback(async () => {
     try {
-      if(order.products.some(product => product.isMade === false) && order.orderCategory !== 'bar'){
+      // Usa o estado atual da tela, não o de quando o modal abriu: outro
+      // computador pode ter mudado os itens nesse meio tempo.
+      const current = orders
+        .map((order) => allOrders.find(({ _id }) => _id === order._id))
+        .filter((order): order is Order => Boolean(order));
+
+      if (current.length === 0) {
+        handleCloseModal();
+        return;
+      }
+
+      const missing = missingItems(current);
+      if (missing.length > 0) {
+        const list = missing.map(({ missing: qty, name }) => `${qty}x ${name}`).join(', ');
         toast.closeAll();
         toast({
           status: 'error',
-          title: 'Baixe todos os itens antes de baixar o pedido!',
-          duration: 1000,
+          title: `Baixe todos os itens antes de baixar o pedido! Falta: ${list}`,
+          duration: 3000,
           isClosable: true,
         });
         handleCloseModal();
 
-        return
+        return;
       }
       if (isSending) {
         return;
       }
       setIsSending(true);
 
-      await KitchenOrdersService.checkOneOrder({
-        orderId: order._id as string,
-        isMade: true,
+      // Um pedido por vez no servidor. Os que deram certo saem da tela mesmo
+      // se algum falhar, e o que falhou continua no card.
+      const results = await Promise.allSettled(
+        current.map((order) =>
+          KitchenOrdersService.checkOneOrder({
+            orderId: order._id as string,
+            isMade: true,
+          })
+        )
+      );
+
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          allOrdersDispatch({
+            type: 'REMOVE-ONE-ORDER',
+            payload: { order: { _id: current[index]._id } },
+          });
+        }
       });
 
-      allOrdersDispatch({
-        type: 'REMOVE-ONE-ORDER',
-        payload: { order: { _id: order._id } },
-      });
+      const failed = results.find(
+        (result): result is PromiseRejectedResult => result.status === 'rejected'
+      );
+      if (failed) {
+        throw failed.reason;
+      }
 
       toast.closeAll();
       toast({
@@ -72,16 +104,22 @@ export const CheckOrderModal = ({
       handleCloseModal();
     } catch (error: any) {
       setIsSending(false);
+      handleCloseModal();
+      // Pode ter ficado parte do card baixada ou uma resposta perdida:
+      // busca o estado real no servidor.
+      reloadOrders?.().catch(() => undefined);
       toast.closeAll();
       toast({
         status: 'error',
-        title: error?.response?.data?.message,
-        duration: 1000,
+        title:
+          error?.response?.data?.message ||
+          'Não foi possível baixar todos os pedidos. Confira o que ficou no card.',
+        duration: 2000,
       });
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order, isSending]);
+  }, [orders, allOrders, isSending]);
 
   return (
     <CheckOrderModalLayout
