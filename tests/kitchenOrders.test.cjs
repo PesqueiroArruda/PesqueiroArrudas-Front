@@ -31,8 +31,8 @@ const order = (id, commandId, offsetMs, extra = {}) => ({
 
 const ids = (groups) => groups.map((g) => g.orders.map((o) => o._id));
 
-test('janela de agrupamento é de 10 minutos', () => {
-  assert.equal(GROUP_WINDOW_MS, min(10));
+test('janela de agrupamento é de 30 minutos', () => {
+  assert.equal(GROUP_WINDOW_MS, min(30));
 });
 
 test('dois pedidos da mesma comanda em sequência viram um card', () => {
@@ -41,23 +41,23 @@ test('dois pedidos da mesma comanda em sequência viram um card', () => {
   assert.equal(groups[0].id, 'a');
 });
 
-test('pedido de 15 minutos depois abre um card novo', () => {
-  const groups = groupOrders([order('a', 'c1', 0), order('b', 'c1', min(15))]);
+test('pedido de 45 minutos depois abre um card novo', () => {
+  const groups = groupOrders([order('a', 'c1', 0), order('b', 'c1', min(45))]);
   eq(ids(groups), [['a'], ['b']]);
 });
 
 test('a janela conta a partir do último pedido do grupo (encadeada)', () => {
   const groups = groupOrders([
     order('a', 'c1', 0),
-    order('b', 'c1', min(8)),
-    order('c', 'c1', min(16)),
+    order('b', 'c1', min(25)),
+    order('c', 'c1', min(50)),
   ]);
   eq(ids(groups), [['a', 'b', 'c']]);
 });
 
-test('exatamente 10 minutos ainda junta, 10 minutos e 1 ms não', () => {
-  eq(ids(groupOrders([order('a', 'c1', 0), order('b', 'c1', min(10))])), [['a', 'b']]);
-  eq(ids(groupOrders([order('a', 'c1', 0), order('b', 'c1', min(10) + 1)])), [['a'], ['b']]);
+test('exatamente 30 minutos ainda junta, 30 minutos e 1 ms não', () => {
+  eq(ids(groupOrders([order('a', 'c1', 0), order('b', 'c1', min(30))])), [['a', 'b']]);
+  eq(ids(groupOrders([order('a', 'c1', 0), order('b', 'c1', min(30) + 1)])), [['a'], ['b']]);
 });
 
 test('comandas diferentes nunca se juntam, mesmo seguidas', () => {
