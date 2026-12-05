@@ -3,7 +3,6 @@ import { Frown, Loader2, Search, Star, X } from 'lucide-react';
 
 import { Modal } from 'components/Modal';
 import { Button } from 'components/ui/button';
-import { capitalizeOnChange } from 'lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from 'components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'components/ui/table';
-import { cn } from 'lib/utils';
+import { capitalizeOnChange, cn } from 'lib/utils';
 import { formatAmount } from 'utils/formatAmount';
 import { parseToBRL } from 'utils/parseToBRL';
 
