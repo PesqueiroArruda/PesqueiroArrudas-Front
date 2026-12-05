@@ -39,7 +39,7 @@ export function capitalizeOnChange<T extends HTMLInputElement | HTMLTextAreaElem
   handler?: (e: ChangeEvent<T>) => void,
 ) {
   return (e: ChangeEvent<T>) => {
-    const target = e.target;
+    const { target } = e;
     const next = applyCapitalize(target.value, mode);
     if (next !== target.value) {
       const { selectionStart, selectionEnd } = target;
