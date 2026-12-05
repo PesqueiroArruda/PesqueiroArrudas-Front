@@ -89,6 +89,7 @@ const NewCommandDialog = ({
             <span className="text-sm font-semibold text-navy">Mesa ou nome</span>
             <Input
               aria-label="Mesa ou nome"
+              capitalize="words"
               value={table}
               onChange={(e) => setTable(e.target.value)}
               placeholder="Ex.: 12 ou Família Silva"

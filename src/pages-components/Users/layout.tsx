@@ -70,7 +70,7 @@ const NewUserForm = ({ handleCreate }: Pick<Props, 'handleCreate'>) => {
       className="grid gap-3 rounded-card border border-border bg-card p-4 shadow-sm sm:grid-cols-2"
     >
       <h2 className="font-heading text-lg font-extrabold text-navy sm:col-span-2">Novo usuário</h2>
-      <Input placeholder="Nome (aparece nas comandas)" value={name} onChange={(e) => setName(e.target.value)} />
+      <Input placeholder="Nome (aparece nas comandas)" capitalize="words" value={name} onChange={(e) => setName(e.target.value)} />
       <Input
         placeholder="Usuário de login"
         autoCapitalize="none"

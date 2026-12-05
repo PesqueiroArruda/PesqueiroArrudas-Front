@@ -35,7 +35,7 @@ export const OpenCommandModalLayout = ({
 
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold text-navy">Garçom:</span>
-        <Input placeholder="Fulano..." value={waiter} onChange={(e) => handleChangeWaiter(e.target.value)} />
+        <Input placeholder="Fulano..." capitalize="words" value={waiter} onChange={(e) => handleChangeWaiter(e.target.value)} />
       </div>
 
       <Button type="button" disabled={isSubmitting || !waiter.trim()} onClick={handleConfirm}>

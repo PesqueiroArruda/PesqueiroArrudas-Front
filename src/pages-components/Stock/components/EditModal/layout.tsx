@@ -79,6 +79,7 @@ export const EditModalLayout = ({
             <span className="text-sm font-semibold text-navy">Nome</span>
             <Input
               placeholder="Nome"
+              capitalize="words"
               value={itemInfos.name}
               onChange={(e) => itemInfos.setName(e.target.value)}
             />
@@ -178,6 +179,7 @@ export const EditModalLayout = ({
             </span>
             <Input
               placeholder="Descrição pro cliente final"
+              capitalize="sentence"
               value={itemInfos.menu?.description || ''}
               onChange={(e) =>
                 itemInfos.setMenu((prev) => ({

@@ -35,7 +35,7 @@ export const EditCommandModalLayout = ({
     <form onSubmit={rhfHandleSubmit(handleEditCommand)} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold text-navy">Mesa:</span>
-        <Input placeholder="João" {...rhfRegister('table', { required: true })} />
+        <Input placeholder="João" capitalize="words" {...rhfRegister('table', { required: true })} />
         {rhfErrors?.table && <span className="text-sm text-destructive">Esse campo é necessário</span>}
       </div>
 
@@ -53,7 +53,7 @@ export const EditCommandModalLayout = ({
 
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold text-navy">Garçom:</span>
-        <Input placeholder="Fulano..." {...rhfRegister('waiter', { required: true })} />
+        <Input placeholder="Fulano..." capitalize="words" {...rhfRegister('waiter', { required: true })} />
         {rhfErrors?.waiter && <span className="text-sm text-destructive">Esse campo é necessário</span>}
       </div>
 

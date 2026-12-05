@@ -3,6 +3,7 @@ import { Frown, Loader2, Search, Star, X } from 'lucide-react';
 
 import { Modal } from 'components/Modal';
 import { Button } from 'components/ui/button';
+import { capitalizeOnChange } from 'lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -149,7 +150,7 @@ export const AddProductModalLayout = ({
         <textarea
           placeholder="Ex: Coca Cola com gelo e limão"
           value={observation}
-          onChange={(e) => setObservation(e.target.value)}
+          onChange={capitalizeOnChange<HTMLTextAreaElement>('sentence', (e) => setObservation(e.target.value))}
           disabled={!sendToKitchen}
           className="min-h-[90px] w-full rounded-(--radius) border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:min-h-[44px]"
         />
