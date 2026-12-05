@@ -227,6 +227,7 @@ export const WaiterCommandLayout = ({
                   value={observation}
                   onChange={(e) => setObservation(e.target.value)}
                   placeholder="Observação para cozinha ou bar (opcional)"
+                  capitalize="sentence"
                   maxLength={300}
                   className="h-11 text-base"
                 />

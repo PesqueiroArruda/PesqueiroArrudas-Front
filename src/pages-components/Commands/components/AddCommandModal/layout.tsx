@@ -49,6 +49,7 @@ export const AddCommandModalLayout = ({
         <span className="text-sm font-semibold text-navy">Mesa</span>
         <Input
           placeholder="João"
+          capitalize="words"
           {...rhfRegister('table', { required: true })}
         />
         {rhfErrors?.table && (
@@ -83,6 +84,7 @@ export const AddCommandModalLayout = ({
         <span className="text-sm font-semibold text-navy">Garçom</span>
         <Input
           placeholder="Fulano..."
+          capitalize="words"
           {...rhfRegister('waiter', { required: true })}
         />
         {rhfErrors?.waiter && (

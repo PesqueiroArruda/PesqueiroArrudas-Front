@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 
 import { Modal } from 'components/Modal';
 import { Button } from 'components/ui/button';
+import { capitalizeOnChange } from 'lib/utils';
 import { Input } from 'components/ui/input';
 
 export type AddReservationInputs = {
@@ -48,6 +49,7 @@ export const AddReservationModalLayout = ({
         <span className="text-sm font-semibold text-navy">Cliente:</span>
         <Input
           placeholder="Nome do cliente"
+          capitalize="words"
           {...rhfRegister('customerName', { required: true })}
         />
         {rhfErrors?.customerName && (
@@ -141,6 +143,7 @@ export const AddReservationModalLayout = ({
         <textarea
           placeholder="Ex: mesa perto da janela"
           {...rhfRegister('notes')}
+          onChange={capitalizeOnChange<HTMLTextAreaElement>('sentence', rhfRegister('notes').onChange)}
           className="min-h-[70px] w-full rounded-(--radius) border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>

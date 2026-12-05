@@ -53,7 +53,7 @@ export const AddItemModalLayout = ({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-navy">Nome do produto *</span>
-        <Input placeholder="Coca-Cola" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input placeholder="Coca-Cola" capitalize="words" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
 
       <div className="flex flex-col gap-2">
