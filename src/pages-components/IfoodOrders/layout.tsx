@@ -38,6 +38,7 @@ interface Props {
   handleToggleSaveMapping: (orderId: string, itemId: string, saveMapping: boolean) => void;
   handleAcceptCancellation: (id: string) => void;
   handleDenyCancellation: (id: string) => void;
+  handleDismissCancellation: (id: string) => void;
   handleGoToCommand: (commandId: string) => void;
   rejectingOrderId: string | null;
   cancellationReasons: IfoodCancellationReason[];
@@ -69,6 +70,7 @@ export const IfoodOrdersLayout = ({
   handleToggleSaveMapping,
   handleAcceptCancellation,
   handleDenyCancellation,
+  handleDismissCancellation,
   handleGoToCommand,
   rejectingOrderId,
   cancellationReasons,
@@ -159,6 +161,14 @@ export const IfoodOrdersLayout = ({
                       Aceitar cancelamento
                     </Button>
                   </div>
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => handleDismissCancellation(order._id)}
+                    className="w-fit text-sm font-semibold text-text-muted underline disabled:opacity-50"
+                  >
+                    Não consigo aceitar nem negar: tirar da tela
+                  </button>
                 </div>
               );
             }
