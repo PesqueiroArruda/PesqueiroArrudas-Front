@@ -2,8 +2,8 @@ import type { Order } from 'types/Order';
 import type { OrderProduct } from 'types/OrderProduct';
 
 // Pedidos seguidos da mesma comanda entram no mesmo card enquanto cada um
-// chegar em até 10 minutos do anterior.
-export const GROUP_WINDOW_MS = 10 * 60 * 1000;
+// chegar em até 30 minutos do anterior.
+export const GROUP_WINDOW_MS = 30 * 60 * 1000;
 
 export interface OrderGroup {
   // id do pedido que está primeiro na fila entre os do grupo
