@@ -307,6 +307,32 @@ export const IfoodOrders = () => {
     }
   }
 
+  async function handleDismissCancellation(id: string) {
+    if (
+      !window.confirm(
+        'Tirar este cancelamento da tela? Nada é enviado ao iFood e a comanda continua como está.'
+      )
+    ) {
+      return;
+    }
+    try {
+      setProcessingId(id);
+      await IfoodOrdersService.dismissCancellation(id);
+      setIfoodOrders((prev) => prev.filter((order) => order._id !== id));
+    } catch (error: any) {
+      toast({
+        status: 'error',
+        title:
+          error?.response?.data?.message ||
+          'Não foi possível tirar o cancelamento da tela.',
+        duration: null,
+        isClosable: true,
+      });
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
   function handleGoToCommand(commandId: string) {
     router.push(`/command/${commandId}`);
   }
@@ -325,6 +351,7 @@ export const IfoodOrders = () => {
         handleToggleSaveMapping={handleToggleSaveMapping}
         handleAcceptCancellation={handleAcceptCancellation}
         handleDenyCancellation={handleDenyCancellation}
+        handleDismissCancellation={handleDismissCancellation}
         handleGoToCommand={handleGoToCommand}
         rejectingOrderId={rejectingOrderId}
         cancellationReasons={cancellationReasons}

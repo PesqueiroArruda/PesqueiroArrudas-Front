@@ -38,6 +38,11 @@ class IfoodOrdersService {
     const { data } = await serverApi.post(`/ifood/orders/${id}/deny-cancellation`, { reason });
     return data;
   }
+
+  async dismissCancellation(id: string) {
+    const { data } = await serverApi.post(`/ifood/orders/${id}/dismiss-cancellation`);
+    return data;
+  }
 }
 
 export default new IfoodOrdersService();
