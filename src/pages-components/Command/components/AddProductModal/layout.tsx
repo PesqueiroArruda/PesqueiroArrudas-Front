@@ -53,7 +53,39 @@ interface Props {
   setObservation: (value: string) => void;
   setSendToKitchen: (value: boolean) => void;
   sendToKitchen: boolean;
+  withMealIds: string[];
+  toggleWithMeal: (id: string) => void;
 }
+
+// Bebida da cozinha: por padrão sai na faixa de bebidas; marcada, vai no card do prato.
+const WithMealCheckbox = ({
+  id,
+  checked,
+  onToggle,
+  disabled,
+}: {
+  id: string;
+  checked: boolean;
+  onToggle: () => void;
+  disabled: boolean;
+}) => (
+  <label
+    htmlFor={id}
+    className={`mt-1 flex items-center gap-2 text-xs font-semibold text-navy ${disabled ? 'opacity-50' : ''}`}
+  >
+    <input
+      id={id}
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      onChange={onToggle}
+      className="h-4 w-4 rounded border-border accent-gold"
+    />
+    Junto com a comida
+  </label>
+);
+
+const isKitchenDrink = (category?: string) => String(category || '').toLowerCase() === 'bebidas-cozinha';
 
 const FavoriteToggle = ({ isFavorite, onToggle }: { isFavorite: boolean; onToggle: () => void }) => (
   <Star
@@ -91,6 +123,8 @@ export const AddProductModalLayout = ({
   observation,
   setSendToKitchen,
   sendToKitchen,
+  withMealIds,
+  toggleWithMeal,
 }: Props) => (
   <Modal
     isOpen={isModalOpen}
@@ -159,14 +193,24 @@ export const AddProductModalLayout = ({
         <>
           {/* Mobile: horizontal strip */}
           <div className="flex gap-3 overflow-x-auto rounded-(--radius) border border-border p-2 md:hidden">
-            {selectedProducts.map(({ _id, name, amount }) => (
+            {selectedProducts.map(({ _id, name, amount, category }) => (
               <div
                 key={`selected-product-mobile-${_id}`}
                 className="flex w-65 shrink-0 items-start justify-between gap-3 rounded-(--radius) bg-secondary p-3 text-navy"
               >
-                <p className="text-sm font-bold">
-                  {name || 'Sem nome'} | Qntd: {formatAmount({ num: amount || 0, to: 'comma' })}
-                </p>
+                <div className="flex flex-col">
+                  <p className="text-sm font-bold">
+                    {name || 'Sem nome'} | Qntd: {formatAmount({ num: amount || 0, to: 'comma' })}
+                  </p>
+                  {isKitchenDrink(category) && (
+                    <WithMealCheckbox
+                      id={`with-meal-mobile-${_id}`}
+                      checked={withMealIds.includes(_id)}
+                      onToggle={() => toggleWithMeal(_id)}
+                      disabled={!sendToKitchen}
+                    />
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => _id && handleRemoveSelectedProduct({ id: _id })}
@@ -181,7 +225,7 @@ export const AddProductModalLayout = ({
 
           {/* Desktop: grid */}
           <div className="hidden gap-3 md:grid md:grid-cols-2 lg:grid-cols-3">
-            {selectedProducts.map(({ _id, name, amount }) => (
+            {selectedProducts.map(({ _id, name, amount, category }) => (
               <div
                 key={`selected-product-${_id}`}
                 className="flex items-center justify-between gap-3 rounded-(--radius) bg-secondary p-3 text-navy"
@@ -191,6 +235,14 @@ export const AddProductModalLayout = ({
                   <span className="text-sm text-text-muted">
                     Qntd: {formatAmount({ num: amount, to: 'comma' })}
                   </span>
+                  {isKitchenDrink(category) && (
+                    <WithMealCheckbox
+                      id={`with-meal-${_id}`}
+                      checked={withMealIds.includes(_id)}
+                      onToggle={() => toggleWithMeal(_id)}
+                      disabled={!sendToKitchen}
+                    />
+                  )}
                 </div>
                 <X
                   onClick={() => handleRemoveSelectedProduct({ id: _id })}

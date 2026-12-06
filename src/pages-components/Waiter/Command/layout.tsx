@@ -17,6 +17,8 @@ interface Props {
   setSearch: Dispatch<SetStateAction<string>>;
   cart: Record<string, number>;
   setQuantity: (product: WaiterProduct, quantity: number) => void;
+  withMeal: Record<string, boolean>;
+  setWithMeal: (productId: string, value: boolean) => void;
   observation: string;
   setObservation: Dispatch<SetStateAction<string>>;
   isLoading: boolean;
@@ -62,11 +64,16 @@ const ProductRow = ({
   product,
   quantity,
   setQuantity,
+  withMeal,
+  setWithMeal,
 }: {
   product: WaiterProduct;
   quantity: number;
   setQuantity: Props['setQuantity'];
+  withMeal: boolean;
+  setWithMeal: (value: boolean) => void;
 }) => {
+  const isKitchenDrink = String(product.category || '').toLowerCase() === 'bebidas-cozinha';
   const stock = availableStock(product);
   const isOut = stock !== null && stock <= 0;
   const reachedStock = stock !== null && quantity >= stock;
@@ -85,6 +92,21 @@ const ProductRow = ({
           {formatPrice(product.unitPrice)}
           {stockHint(stock, isOut)}
         </span>
+        {isKitchenDrink && quantity > 0 && (
+          <label
+            htmlFor={`with-meal-${product._id}`}
+            className="mt-1 flex min-h-8 items-center gap-2 text-xs font-bold text-navy"
+          >
+            <input
+              id={`with-meal-${product._id}`}
+              type="checkbox"
+              checked={withMeal}
+              onChange={(e) => setWithMeal(e.target.checked)}
+              className="h-4 w-4 accent-gold"
+            />
+            Junto com a comida
+          </label>
+        )}
       </div>
 
       {quantity > 0 ? (
@@ -132,6 +154,8 @@ export const WaiterCommandLayout = ({
   setSearch,
   cart,
   setQuantity,
+  withMeal,
+  setWithMeal,
   observation,
   setObservation,
   isLoading,
@@ -216,6 +240,8 @@ export const WaiterCommandLayout = ({
                 product={product}
                 quantity={cart[product._id] || 0}
                 setQuantity={setQuantity}
+                withMeal={withMeal[product._id] === true}
+                setWithMeal={(value) => setWithMeal(product._id, value)}
               />
             ))}
           </div>
