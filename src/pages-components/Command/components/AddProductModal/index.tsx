@@ -70,6 +70,11 @@ export const AddProductModal = ({
 
   const [observation, setObservation] = useState('');
   const [sendToKitchen, setSendToKitchen] = useState(true);
+  // Bebidas da cozinha marcadas para sair junto com a comida (ids dos produtos).
+  const [withMealIds, setWithMealIds] = useState<string[]>([]);
+
+  const toggleWithMeal = (id: string) =>
+    setWithMealIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
 
   const { productsDispatch } = useContext(CommandContext);
   const toast = useToast();
@@ -79,6 +84,7 @@ export const AddProductModal = ({
     setIsAddingProducts(false);
     setIsSelectingProduct(false);
     setObservation('');
+    setWithMealIds([]);
     amount.current = '1';
   }
 
@@ -176,11 +182,13 @@ export const AddProductModal = ({
 
         const { table, waiter, products } = commandFound
   
-        const productsToPrepareKitchen = products?.filter(({ category } : { category: any }) =>
-          categoriesToKitchenPrepare.some(
-            (categ) => category?.toLowerCase() === categ
+        const productsToPrepareKitchen = products
+          ?.filter(({ category } : { category: any }) =>
+            categoriesToKitchenPrepare.some(
+              (categ) => category?.toLowerCase() === categ
+            )
           )
-        );
+          .map((product: any) => ({ ...product, withMeal: withMealIds.includes(product._id) }));
 
         const productsToPrepareBar = products?.filter(({ category } : { category: any }) =>
           categoriesToBarPrepare.some(
@@ -225,7 +233,7 @@ export const AddProductModal = ({
         });
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [commandContext, observation]);
+  }, [commandContext, observation, withMealIds]);
 
   
   async function handleAddProductsInCommand() {
@@ -340,6 +348,7 @@ export const AddProductModal = ({
     setFilter('');
     setSearchContent('');
     setObservation('');
+    setWithMealIds([]);
   }, []);
 
   function handleChangeFilter(selectedFilter: string) {
@@ -423,6 +432,8 @@ export const AddProductModal = ({
         observation={observation}
         setSendToKitchen={setSendToKitchen}
         sendToKitchen={sendToKitchen}
+        withMealIds={withMealIds}
+        toggleWithMeal={toggleWithMeal}
       />
       {/* Set amount of product modal */}
       <SetAmountModal

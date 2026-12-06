@@ -28,7 +28,7 @@ export const OrdersListLayout = ({ orders }: Props) => {
       indexMap.has(id) ? (indexMap.get(id) as number) : Number.MAX_SAFE_INTEGER;
 
     return orders
-      .filter((o) => !o.isMade && o.orderCategory === 'kitchen')
+      .filter((o) => !o.isMade && o.orderCategory === 'kitchen' && !o.isDrink)
       .sort((a, b) => indexOf(a._id) - indexOf(b._id));
   }, [orders, frontOrderIds]);
 

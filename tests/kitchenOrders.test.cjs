@@ -173,3 +173,50 @@ test('pedido todo entregue pode ser baixado', () => {
   const orders = [order('a', 'c1', 0, { products: [{ _id: 'p', name: 'Isca', amount: 2, deliveredAmount: 2, isMade: true }] })];
   eq(missingItems(orders), []);
 });
+
+const { isDrinkProduct, splitProducts, pendingDrinkOrders, summarizeDrinks } = loadTypeScript(
+  'src/pages-components/Kitchen/utils/kitchenOrders.ts',
+);
+
+const item = (name, category, amount = 1, extra = {}) => ({ _id: name, name, category, amount, ...extra });
+
+test('bebida da cozinha é reconhecida pela categoria', () => {
+  assert.equal(isDrinkProduct(item('Suco', 'Bebidas-Cozinha')), true);
+  assert.equal(isDrinkProduct(item('Tilápia', 'Pratos')), false);
+  assert.equal(isDrinkProduct({ _id: 'x', name: 'Antigo', amount: 1 }), false);
+});
+
+test('splitProducts separa pratos e bebidas', () => {
+  const { dishes, drinks } = splitProducts([
+    item('Tilápia', 'Pratos'),
+    item('Suco', 'Bebidas-Cozinha'),
+    item('Batata', 'Porções'),
+  ]);
+  eq(dishes.map((p) => p.name), ['Tilápia', 'Batata']);
+  eq(drinks.map((p) => p.name), ['Suco']);
+});
+
+test('faixa de bebidas só pega pedido isDrink pendente, do mais antigo ao mais novo', () => {
+  const orders = [
+    order('d2', 'c2', min(5), { isDrink: true }),
+    order('prato', 'c1', 0),
+    order('d1', 'c1', min(1), { isDrink: true }),
+    order('feito', 'c3', 0, { isDrink: true, isMade: true }),
+    order('bar', 'c4', 0, { isDrink: true, orderCategory: 'bar' }),
+  ];
+  eq(pendingDrinkOrders(orders).map((o) => o._id), ['d1', 'd2']);
+});
+
+test('summarizeDrinks soma o que falta de cada bebida entre as mesas', () => {
+  const orders = [
+    order('a', 'c1', 0, { isDrink: true, products: [item('Caipirinha', 'Bebidas-Cozinha', 2)] }),
+    order('b', 'c2', 0, {
+      isDrink: true,
+      products: [item('Caipirinha', 'Bebidas-Cozinha', 3, { deliveredAmount: 1 }), item('Suco de laranja', 'Bebidas-Cozinha', 1)],
+    }),
+  ];
+  eq(summarizeDrinks(orders), [
+    { name: 'Caipirinha', amount: 4 },
+    { name: 'Suco de laranja', amount: 1 },
+  ]);
+});

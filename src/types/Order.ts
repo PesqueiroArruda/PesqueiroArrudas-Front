@@ -9,6 +9,8 @@ export interface Order {
   products: OrderProduct[];
   createdAt?: string;
   orderCategory: string;
+  // Só bebida da cozinha que sai separada da comida (faixa de bebidas).
+  isDrink?: boolean;
   orderWaiter: string;
   isMade?: boolean;
   peopleCount?: number;

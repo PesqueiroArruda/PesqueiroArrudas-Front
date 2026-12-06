@@ -17,6 +17,8 @@ export const WaiterCommandPage = ({ commandId }: { commandId?: string }) => {
   const [isOutsideNetwork, setIsOutsideNetwork] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [observation, setObservation] = useState('');
+  // Bebidas da cozinha do carrinho marcadas para sair junto com a comida.
+  const [withMeal, setWithMeal] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Todos');
   const [isSending, setIsSending] = useState(false);
@@ -113,6 +115,7 @@ export const WaiterCommandPage = ({ commandId }: { commandId?: string }) => {
           productId,
           amount,
           observation: observation.trim() || undefined,
+          withMeal: withMeal[productId] === true,
         });
         setCommand(updated);
         delete remaining[productId];
@@ -140,6 +143,7 @@ export const WaiterCommandPage = ({ commandId }: { commandId?: string }) => {
     }
 
     setObservation('');
+    setWithMeal({});
     toast({ status: 'success', title: 'Pedido enviado!', duration: 1500 });
   }
 
@@ -154,6 +158,8 @@ export const WaiterCommandPage = ({ commandId }: { commandId?: string }) => {
       setSearch={setSearch}
       cart={cart}
       setQuantity={setQuantity}
+      withMeal={withMeal}
+      setWithMeal={(productId, value) => setWithMeal((prev) => ({ ...prev, [productId]: value }))}
       observation={observation}
       setObservation={setObservation}
       isLoading={isLoading}

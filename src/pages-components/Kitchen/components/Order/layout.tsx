@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'c
 import { cn } from 'lib/utils';
 import { OrderProduct } from 'types/OrderProduct';
 import { Order } from '../../../../types/Order';
-import { OrderGroup, deliveredOf } from '../../utils/kitchenOrders';
+import { OrderGroup, deliveredOf, splitProducts } from '../../utils/kitchenOrders';
 
 const productColumns = [
   { text: 'Quantidade', prop: 'amount' },
@@ -80,7 +80,47 @@ interface OrderItemsProps {
   handleDefrostOneProduct: Props['handleDefrostOneProduct'];
 }
 
+interface ProductsTableProps extends OrderItemsProps {
+  products: OrderProduct[];
+}
+
+// Pratos e porções numa tabela e, se o pedido tiver bebida da cozinha, as
+// bebidas numa segunda tabela com título, para a cozinha não misturar.
 function OrderItems({ order, handleDeliverProduct, handleDefrostOneProduct }: OrderItemsProps) {
+  const { dishes, drinks } = splitProducts(order.products);
+
+  if (drinks.length === 0 || dishes.length === 0) {
+    return (
+      <ProductsTable
+        order={order}
+        products={order.products}
+        handleDeliverProduct={handleDeliverProduct}
+        handleDefrostOneProduct={handleDefrostOneProduct}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-xs font-bold uppercase tracking-wide text-text-muted">Pratos e porções</span>
+      <ProductsTable
+        order={order}
+        products={dishes}
+        handleDeliverProduct={handleDeliverProduct}
+        handleDefrostOneProduct={handleDefrostOneProduct}
+      />
+      <span className="text-xs font-bold uppercase tracking-wide text-text-muted">Bebidas, junto com a comida</span>
+      <ProductsTable
+        order={order}
+        products={drinks}
+        handleDeliverProduct={handleDeliverProduct}
+        handleDefrostOneProduct={handleDefrostOneProduct}
+      />
+    </div>
+  );
+}
+
+function ProductsTable({ order, products, handleDeliverProduct, handleDefrostOneProduct }: ProductsTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -91,7 +131,7 @@ function OrderItems({ order, handleDeliverProduct, handleDefrostOneProduct }: Or
         </TableRow>
       </TableHeader>
       <TableBody>
-        {order.products.map((product) => {
+        {products.map((product) => {
           const { _id, name, amount, isMade, isThawed } = product;
           const delivered = deliveredOf(product);
           const hasMany = amount > 1;

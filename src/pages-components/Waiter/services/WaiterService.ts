@@ -55,7 +55,7 @@ class WaiterService {
 
   async addItem(
     commandId: string,
-    payload: { productId: string; amount: number; observation?: string }
+    payload: { productId: string; amount: number; observation?: string; withMeal?: boolean }
   ): Promise<WaiterCommand> {
     const { data } = await serverApi.post(`/commands/${commandId}/items`, payload);
     return data.command;

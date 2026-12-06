@@ -3,6 +3,7 @@ import { Dispatch, SetStateAction } from 'react';
 import { AppShell } from 'components/AppShell';
 import { CompletedOrdersList } from './components/CompletedOrdersList';
 import { OrdersList } from './components/OrdersList';
+import { DrinksStrip } from './components/DrinksStrip';
 import { Order } from '../../types/Order';
 
 interface Props {
@@ -35,7 +36,10 @@ export const KitchenLayout = ({
       </div>
 
       {orderStatusFilter === 'Pendentes' ? (
-        <OrdersList orders={orders} />
+        <>
+          <DrinksStrip orders={orders} />
+          <OrdersList orders={orders} />
+        </>
       ) : (
         <CompletedOrdersList orders={completedOrders} isLoading={isLoadingCompleted} />
       )}

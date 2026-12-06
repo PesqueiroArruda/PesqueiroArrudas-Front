@@ -137,3 +137,46 @@ export function missingItems(orders: Order[]): MissingItem[] {
   });
   return result;
 }
+
+// Bebida feita na cozinha (suco, caipirinha...).
+export function isDrinkProduct(product: OrderProduct): boolean {
+  return String(product.category || '').toLowerCase() === 'bebidas-cozinha';
+}
+
+// Separa os itens de um pedido em pratos/porções e bebidas.
+export function splitProducts(products: OrderProduct[]): { dishes: OrderProduct[]; drinks: OrderProduct[] } {
+  return {
+    dishes: products.filter((product) => !isDrinkProduct(product)),
+    drinks: products.filter(isDrinkProduct),
+  };
+}
+
+// Pedidos pendentes que saem pela faixa de bebidas (bebida da cozinha sem
+// "junto com a comida"), do mais antigo para o mais novo.
+export function pendingDrinkOrders(orders: Order[]): Order[] {
+  return orders
+    .filter((order) => !order.isMade && order.orderCategory === 'kitchen' && order.isDrink)
+    .sort((a, b) => {
+      const diff = createdAtMs(a) - createdAtMs(b);
+      return Number.isNaN(diff) ? 0 : diff;
+    });
+}
+
+export interface DrinkTotal {
+  name: string;
+  amount: number;
+}
+
+// Quanto falta fazer de cada bebida, somando todas as mesas.
+export function summarizeDrinks(orders: Order[]): DrinkTotal[] {
+  const totals = new Map<string, number>();
+  orders.forEach((order) => {
+    order.products.forEach((product) => {
+      const pending = (Number(product.amount) || 0) - deliveredOf(product);
+      if (pending > 0) totals.set(product.name, (totals.get(product.name) || 0) + pending);
+    });
+  });
+  return [...totals.entries()]
+    .map(([name, amount]) => ({ name, amount }))
+    .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'pt-BR'));
+}
